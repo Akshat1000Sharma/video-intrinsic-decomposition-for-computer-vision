@@ -1,0 +1,36 @@
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+.env
+.venv
+venv/
+env/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.mypy_cache/
+*.log
+logs/
+temp/uploads/*
+temp/frames/*
+temp/outputs/*
+!temp/.gitkeep
+!temp/uploads/.gitkeep
+!temp/frames/.gitkeep
+!temp/outputs/.gitkeep
+
+# Model weights (download separately from Kaggle)
+models/weights/*.pth
+models/weights/checkpoint_*.pth
+
+# Jupyter
+.ipynb_checkpoints/
+training/*.ipynb_checkpoints/
+
+# IDE
+.idea/
+.vscode/
+*.swp
