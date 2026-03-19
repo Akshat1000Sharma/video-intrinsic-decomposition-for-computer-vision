@@ -1,0 +1,5 @@
+# Place intrinsic_v2.pth here after running:
+#   python models/download_weights.py
+#
+# If this file is absent, IntrinsicDecomposer will auto-download weights
+# from the compphoto/Intrinsic GitHub releases on first inference call.

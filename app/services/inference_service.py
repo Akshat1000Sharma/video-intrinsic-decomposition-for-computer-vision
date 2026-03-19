@@ -29,6 +29,7 @@ def get_model_manager() -> IntrinsicModelManager:
         _manager = IntrinsicModelManager(
             weights_path=settings.weights_path,
             input_size=settings.model_input_size,
+            device=settings.device,
         )
     return _manager
 
@@ -45,7 +46,7 @@ def run_intrinsic_decomposition(
 
     Returns
     -------
-    List of reconstructed (H, W, 3) uint8 BGR frames
+    List of reconstructed (H, W, 3) uint8 BGR frames (reflectance × shading)
     """
     manager = get_model_manager()
     reconstructed: List[np.ndarray] = []

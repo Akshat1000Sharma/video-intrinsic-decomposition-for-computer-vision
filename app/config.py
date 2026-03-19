@@ -16,7 +16,7 @@ _ENV_FILE = _PROJECT_ROOT / ".env"
 class Settings(BaseSettings):
     # --- App Info ---
     app_name: str = "Video Intrinsic Decomposition API"
-    app_version: str = "1.0.0"
+    app_version: str = "2.0.0"
     debug: bool = False
 
     # --- Paths ---
@@ -25,10 +25,13 @@ class Settings(BaseSettings):
     uploads_dir: Path = base_dir / "temp" / "uploads"
     frames_dir: Path = base_dir / "temp" / "frames"
     outputs_dir: Path = base_dir / "temp" / "outputs"
-    weights_path: Path = base_dir / "models" / "weights" / "model_weights.pth"
+
+    # Weights: local bundle takes priority; if absent, auto-download occurs.
+    weights_path: Path = base_dir / "models" / "weights" / "intrinsic_v2.pth"
 
     # --- Model ---
-    model_input_size: int = 256
+    model_version: str = "v2"          # passed to load_models()
+    model_input_size: int = 256        # kept for API compat; pipeline resizes internally
     batch_size: int = 1
     device: str = "cpu"
 
@@ -55,7 +58,7 @@ class Settings(BaseSettings):
     default_smoothing_window: int = 5
     default_output_format: str = "mp4"
     max_upload_size_mb: int = 500
-    max_frames: int = 3000  # safety cap
+    max_frames: int = 3000
 
     class Config:
         env_file = str(_ENV_FILE)
