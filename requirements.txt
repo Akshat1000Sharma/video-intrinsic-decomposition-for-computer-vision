@@ -1,35 +1,19 @@
-# ── Web framework ──────────────────────────────────────────────────────────
 fastapi==0.111.0
 uvicorn[standard]==0.30.1
 python-multipart==0.0.9
 pydantic==2.7.1
 pydantic-settings==2.3.1
 
-# ── Core ML / vision ──────────────────────────────────────────────────────
 torch==2.3.1
 torchvision==0.18.1
 opencv-python-headless==4.9.0.80
 numpy==1.26.4
 Pillow==10.3.0
 
-# ── compphoto/Intrinsic pipeline ──────────────────────────────────────────
-# Install order matters: chrislib must be present before intrinsic
-# Run:
-#   pip install git+https://github.com/ccareaga/chrislib.git
-#   pip install https://github.com/compphoto/Intrinsic/archive/main.zip
-#
-# Or pin to a specific commit for reproducibility:
-#   pip install git+https://github.com/compphoto/Intrinsic.git@main
-#
-# Listed here as comments because pip cannot install git URLs via -r directly
-# on all platforms without the [vcs] extras.  Add them to your install script.
-
-# ── API utilities ─────────────────────────────────────────────────────────
 slowapi==0.1.9
 python-jose[cryptography]==3.3.0
 httpx==0.27.0
 aiofiles==23.2.1
 
-# ── Testing ───────────────────────────────────────────────────────────────
 pytest==8.2.2
 pytest-asyncio==0.23.7

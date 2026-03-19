@@ -1,30 +1,10 @@
-"""
-API endpoint tests — no authentication required.
-
-Coverage
---------
-  Meta          : /health, /info
-  Placeholder   : happy path, empty upload, bad extension, params
-  Upload video  : happy path, empty upload, bad extension
-  Process video : happy path, empty upload, bad extension, edge params
-  OpenAPI docs  : /docs, /redoc, /openapi.json schema
-
-All video endpoints use tiny 5-frame 256×256 synthetic MP4s so the suite
-runs in seconds even with the real HTTP stack.
-"""
-
 from __future__ import annotations
 
 import pytest
 from tests.conftest import make_synthetic_video_bytes
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# Meta
-# ═══════════════════════════════════════════════════════════════════════════
-
 class TestMeta:
-    """Health-check and info endpoints."""
 
     def test_health_returns_200(self, client):
         resp = client.get("/health")
@@ -44,15 +24,9 @@ class TestMeta:
         assert isinstance(resp.json()["version"], str)
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# No authentication — all endpoints open
-# ═══════════════════════════════════════════════════════════════════════════
-
 class TestNoAuthentication:
-    """Verify endpoints are accessible without any headers."""
 
     def test_upload_video_no_headers(self, client):
-        """Endpoint must not return 401 or 403 without auth headers."""
         video = make_synthetic_video_bytes(n_frames=5)
         resp = client.post(
             "/upload_video",
@@ -79,12 +53,7 @@ class TestNoAuthentication:
         assert resp.status_code not in (401, 403)
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# Placeholder endpoint
-# ═══════════════════════════════════════════════════════════════════════════
-
 class TestPlaceholderVideo:
-    """Placeholder pipeline — fast, no model weights required."""
 
     def test_returns_200_and_video_content_type(self, client):
         video = make_synthetic_video_bytes(n_frames=5)
@@ -138,12 +107,7 @@ class TestPlaceholderVideo:
         assert resp.status_code == 200
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# Upload video endpoint
-# ═══════════════════════════════════════════════════════════════════════════
-
 class TestUploadVideo:
-    """/upload_video — decompose-only endpoint."""
 
     def test_returns_200(self, client):
         video = make_synthetic_video_bytes(n_frames=5)
@@ -184,16 +148,10 @@ class TestUploadVideo:
             "/upload_video",
             files={"file": ("input.mov", video, "video/mp4")},
         )
-        # Should reach processing (not 415)
         assert resp.status_code != 415
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# Process video endpoint
-# ═══════════════════════════════════════════════════════════════════════════
-
 class TestProcessVideo:
-    """/process_video — full pipeline endpoint."""
 
     def test_returns_200(self, client):
         video = make_synthetic_video_bytes(n_frames=5)
@@ -269,12 +227,7 @@ class TestProcessVideo:
         assert resp.status_code == 200
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# OpenAPI docs
-# ═══════════════════════════════════════════════════════════════════════════
-
 class TestOpenAPIDocs:
-    """Swagger UI, ReDoc, and OpenAPI schema."""
 
     def test_docs_accessible(self, client):
         assert client.get("/docs").status_code == 200
@@ -291,7 +244,6 @@ class TestOpenAPIDocs:
             assert path in schema["paths"], f"Missing path: {path}"
 
     def test_openapi_no_security_schemes(self, client):
-        """Confirm auth has been fully removed from the schema."""
         schema = client.get("/openapi.json").json()
         components = schema.get("components", {})
         security_schemes = components.get("securitySchemes", {})

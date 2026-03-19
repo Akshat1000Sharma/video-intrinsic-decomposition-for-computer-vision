@@ -1,14 +1,3 @@
-"""
-Core video I/O utilities.
-
-Functions
----------
-extract_frames        : Read video → list of BGR numpy frames
-assemble_video        : List of BGR frames → write video file
-process_frame_placeholder : Grayscale + brightness demo processing
-get_video_metadata    : Return fps, width, height, frame_count
-"""
-
 from __future__ import annotations
 
 import logging
@@ -22,13 +11,6 @@ logger = logging.getLogger(__name__)
 
 
 def get_video_metadata(video_path: str | Path) -> dict:
-    """
-    Return basic metadata for a video file.
-
-    Returns
-    -------
-    dict with keys: fps, width, height, frame_count, duration_seconds
-    """
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
         raise ValueError(f"Cannot open video: {video_path}")
@@ -54,19 +36,6 @@ def extract_frames(
     video_path: str | Path,
     max_frames: int = 3000,
 ) -> Tuple[List[np.ndarray], dict]:
-    """
-    Extract all frames from a video file.
-
-    Parameters
-    ----------
-    video_path : path to input video
-    max_frames : safety cap to avoid OOM on very long videos
-
-    Returns
-    -------
-    frames  : list of BGR numpy arrays (H, W, 3)
-    metadata: dict from get_video_metadata
-    """
     video_path = Path(video_path)
     if not video_path.exists():
         raise FileNotFoundError(f"Video file not found: {video_path}")
@@ -106,19 +75,6 @@ def process_frame_placeholder(
     frame: np.ndarray,
     brightness_adjustment: float = 1.0,
 ) -> np.ndarray:
-    """
-    Placeholder processing: grayscale → 3-channel + brightness adjustment.
-    Used when model weights are not available.
-
-    Parameters
-    ----------
-    frame               : BGR numpy array (H, W, 3)
-    brightness_adjustment : multiplicative factor applied to pixel values
-
-    Returns
-    -------
-    Processed BGR frame (H, W, 3)
-    """
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
     gray_3ch = cv2.cvtColor(gray, cv2.COLOR_GRAY2BGR)
 
@@ -136,22 +92,8 @@ def assemble_video(
     output_path: str | Path,
     output_format: str = "mp4",
 ) -> Path:
-    """
-    Reassemble processed frames into an output video.
-
-    Parameters
-    ----------
-    frames      : list of BGR numpy arrays (all same shape)
-    fps         : frames per second for output
-    output_path : destination file path (extension overridden by output_format)
-    output_format : 'mp4' or 'avi'
-
-    Returns
-    -------
-    Path to written video file
-    """
     if not frames:
-        raise ValueError("frames list is empty — cannot assemble video.")
+        raise ValueError("frames list is empty - cannot assemble video.")
 
     output_path = Path(output_path)
     output_path = output_path.with_suffix(f".{output_format}")
@@ -167,7 +109,6 @@ def assemble_video(
         raise RuntimeError(f"VideoWriter failed to open: {output_path}")
 
     for frame in frames:
-        # Ensure consistent shape
         if frame.shape[:2] != (h, w):
             frame = cv2.resize(frame, (w, h))
         writer.write(frame)

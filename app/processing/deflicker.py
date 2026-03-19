@@ -1,17 +1,3 @@
-"""
-Video deflickering module.
-
-Techniques
-----------
-1. Luminance stabilisation
-   Computes the mean luminance of each frame and scales pixels so that
-   the per-frame mean tracks a globally computed target luminance.
-
-2. Frame intensity normalisation
-   Histogram-based global normalisation that stretches per-frame pixel
-   ranges to a consistent [min_out, max_out] band.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -27,23 +13,9 @@ def luminance_stabilise(
     frames: List[np.ndarray],
     target_luminance: float | None = None,
 ) -> List[np.ndarray]:
-    """
-    Scale each frame so its mean luminance matches a target.
-
-    Parameters
-    ----------
-    frames            : list of (H, W, 3) uint8 BGR frames
-    target_luminance  : desired mean luminance [0, 255].
-                        If None, uses the global mean across all frames.
-
-    Returns
-    -------
-    Luminance-stabilised frame list
-    """
     if not frames:
         return []
 
-    # Compute per-frame mean luminance (in YUV Y-channel)
     per_frame_lum = []
     for frame in frames:
         yuv = cv2.cvtColor(frame, cv2.COLOR_BGR2YUV)
@@ -75,19 +47,6 @@ def intensity_normalise(
     min_out: int = 5,
     max_out: int = 250,
 ) -> List[np.ndarray]:
-    """
-    Stretch each frame's pixel range to [min_out, max_out].
-
-    Parameters
-    ----------
-    frames   : list of (H, W, 3) uint8 BGR frames
-    min_out  : lower bound of output pixel range
-    max_out  : upper bound of output pixel range
-
-    Returns
-    -------
-    Normalised frame list
-    """
     if not frames:
         return []
 
@@ -117,24 +76,6 @@ def deflicker(
     brightness_adjustment: float = 1.0,
     target_luminance: float | None = None,
 ) -> List[np.ndarray]:
-    """
-    Full deflickering pass.
-
-    Applies:
-    1. Luminance stabilisation
-    2. Intensity normalisation
-    3. Optional brightness multiplier
-
-    Parameters
-    ----------
-    frames               : input frame list
-    brightness_adjustment: final multiplicative brightness factor
-    target_luminance     : passed through to luminance_stabilise
-
-    Returns
-    -------
-    Deflickered frame list
-    """
     logger.info(
         "Deflickering | frames=%d brightness_adjustment=%.3f",
         len(frames),

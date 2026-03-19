@@ -1,12 +1,3 @@
-"""
-FastAPI application factory — inference-only, no authentication.
-
-Run with:
-    uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
-or:
-    python scripts/run_server.py
-"""
-
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -28,11 +19,10 @@ logger = logging.getLogger(__name__)
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Application startup / shutdown hooks."""
     logger.info("=== %s v%s starting ===", settings.app_name, settings.app_version)
     logger.info("Inference mode: compphoto/Intrinsic v%s (pretrained weights)", settings.model_version)
     logger.info("Device: %s", settings.device)
-    logger.info("No authentication required — open development mode")
+    logger.info("No authentication required - open development mode")
     yield
     logger.info("=== Application shutting down ===")
 
@@ -43,7 +33,7 @@ app = FastAPI(
     title=settings.app_name,
     version=settings.app_version,
     description=(
-        "Video intrinsic decomposition API — inference only.\n\n"
+        "Video intrinsic decomposition API - inference only.\n\n"
         "Decomposes video frames into reflectance and shading layers using the "
         "**compphoto/Intrinsic** pretrained ordinal-shading pipeline "
         "(Careaga & Aksoy, TOG 2023/2024), then applies temporal consistency "

@@ -1,17 +1,3 @@
-"""
-Temporal consistency filtering for video frame sequences.
-
-Techniques
-----------
-1. Exponential Moving Average (EMA)
-   Each output frame is a weighted blend of the current frame and the
-   previous output frame.  High alpha → more smoothing (heavier history).
-
-2. Temporal Window Averaging
-   Each frame is replaced by the mean of a symmetric window of neighbours.
-   More expensive but produces smoother output for high-motion sequences.
-"""
-
 from __future__ import annotations
 
 import logging
@@ -26,20 +12,6 @@ def exponential_moving_average(
     frames: List[np.ndarray],
     alpha: float = 0.5,
 ) -> List[np.ndarray]:
-    """
-    Apply EMA smoothing across a frame sequence.
-
-    Parameters
-    ----------
-    frames : list of (H, W, 3) uint8 BGR frames
-    alpha  : smoothing factor in [0, 1].
-             0 = no smoothing (output == input)
-             1 = maximum smoothing (all frames equal to first frame)
-
-    Returns
-    -------
-    List of smoothed frames (same shape/dtype as input)
-    """
     if not frames:
         return []
 
@@ -62,22 +34,10 @@ def temporal_window_filter(
     frames: List[np.ndarray],
     window: int = 5,
 ) -> List[np.ndarray]:
-    """
-    Replace each frame with the mean of a symmetric temporal window.
-
-    Parameters
-    ----------
-    frames : list of (H, W, 3) uint8 BGR frames
-    window : number of frames in the averaging window (must be odd >= 1)
-
-    Returns
-    -------
-    List of filtered frames
-    """
     if not frames:
         return []
 
-    window = max(1, window | 1)  # ensure odd
+    window = max(1, window | 1)
     half = window // 2
     n = len(frames)
     float_frames = [f.astype(np.float32) for f in frames]
@@ -100,23 +60,6 @@ def apply_consistency_filter(
     filter_strength: float = 0.5,
     smoothing_window: int = 5,
 ) -> List[np.ndarray]:
-    """
-    Combined consistency filter.
-
-    Applies:
-    1. EMA with alpha=filter_strength
-    2. Temporal window averaging with size=smoothing_window
-
-    Parameters
-    ----------
-    frames           : input frame list
-    filter_strength  : EMA alpha [0, 1]
-    smoothing_window : temporal averaging window size (odd int)
-
-    Returns
-    -------
-    Filtered frames
-    """
     logger.info(
         "Applying consistency filter | strength=%.2f window=%d",
         filter_strength,

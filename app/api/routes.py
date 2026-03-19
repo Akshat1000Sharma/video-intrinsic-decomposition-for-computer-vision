@@ -1,15 +1,3 @@
-"""
-FastAPI route definitions — inference-only, no authentication required.
-
-Endpoints
----------
-GET  /health            — liveness probe
-GET  /info              — API info
-POST /upload_video      — decompose frames and reassemble video
-POST /process_video     — full pipeline: decompose → EMA → deflicker
-POST /placeholder_video — dev: fast placeholder processing (no model needed)
-"""
-
 from __future__ import annotations
 
 import logging
@@ -43,12 +31,7 @@ MAX_BYTES = settings.max_upload_size_mb * 1024 * 1024
 SUPPORTED_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
 
 
-# ---------------------------------------------------------------------------
-# Helpers
-# ---------------------------------------------------------------------------
-
 async def _read_upload(file: UploadFile) -> bytes:
-    """Read upload bytes with size enforcement."""
     data = await file.read()
     if len(data) > MAX_BYTES:
         raise HTTPException(
@@ -73,29 +56,19 @@ def _check_extension(filename: str) -> None:
         )
 
 
-# ---------------------------------------------------------------------------
-# Meta routes
-# ---------------------------------------------------------------------------
-
 @router.get("/health", tags=["Meta"])
 async def health():
-    """Liveness probe — returns 200 if the server is running."""
     return {"status": "ok"}
 
 
 @router.get("/info", tags=["Meta"])
 async def info():
-    """Return API name and version."""
     return {
         "name": settings.app_name,
         "version": settings.app_version,
         "docs": "/docs",
     }
 
-
-# ---------------------------------------------------------------------------
-# Processing routes
-# ---------------------------------------------------------------------------
 
 @router.post(
     "/upload_video",
@@ -114,15 +87,6 @@ async def upload_video(
         default="mp4", description="Output container format"
     ),
 ):
-    """
-    **Upload a video** and run intrinsic decomposition
-    (reflectance × shading reconstruction) using the compphoto/Intrinsic
-    pretrained pipeline.
-
-    - Extracts frames from the uploaded video
-    - Runs the ordinal-shading decomposition pipeline per-frame (CPU)
-    - Reassembles and returns the processed video
-    """
     _check_extension(file.filename or "video.mp4")
     logger.info("POST /upload_video | file=%s format=%s", file.filename, output_format)
 
@@ -174,15 +138,6 @@ async def process_video(
         default="mp4", description="Output container format"
     ),
 ):
-    """
-    **Full pipeline**: intrinsic decomposition → temporal consistency
-    filtering → deflickering.
-
-    - **filter_strength**: EMA alpha [0 = no smoothing, 1 = max smoothing]
-    - **brightness_adjustment**: multiplier applied to output brightness
-    - **smoothing_window**: number of frames in temporal averaging window
-    - **output_format**: mp4 or avi
-    """
     _check_extension(file.filename or "video.mp4")
     logger.info(
         "POST /process_video | file=%s filter=%.2f brightness=%.2f window=%d format=%s",
@@ -226,11 +181,6 @@ async def placeholder_video(
     brightness_adjustment: float = Form(default=1.0, ge=0.1, le=5.0),
     output_format: Literal["mp4", "avi"] = Form(default="mp4"),
 ):
-    """
-    **Development endpoint**: grayscale + brightness adjustment only.
-    Does not require model weights — useful for testing the full HTTP stack
-    without waiting for real inference.
-    """
     _check_extension(file.filename or "video.mp4")
     data = await _read_upload(file)
 

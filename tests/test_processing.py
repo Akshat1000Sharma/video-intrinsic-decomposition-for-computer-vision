@@ -1,24 +1,6 @@
-"""
-Unit tests for all processing modules.
-
-Modules tested
---------------
-  video_utils         : extract_frames, assemble_video, get_video_metadata,
-                        process_frame_placeholder
-  consistency_filter  : EMA, temporal window, combined filter
-  deflicker           : luminance_stabilise, intensity_normalise, deflicker
-  intrinsic_model     : IntrinsicModelManager adapter (mocked decomposer)
-  inference_service   : run_intrinsic_decomposition (mocked decomposer)
-
-All tests use tiny frames (32×32) and minimal frame counts (5) for speed.
-"""
-
 from __future__ import annotations
 
-import tempfile
 from pathlib import Path
-from typing import List
-from unittest.mock import patch
 
 import cv2
 import numpy as np
@@ -27,12 +9,7 @@ import pytest
 from tests.conftest import make_frames, make_synthetic_video_bytes
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# video_utils
-# ═══════════════════════════════════════════════════════════════════════════
-
 class TestVideoUtils:
-    """Frame extraction, assembly, and metadata helpers."""
 
     def test_extract_frames_returns_frames(self, tmp_path):
         from app.processing.video_utils import extract_frames
@@ -102,12 +79,7 @@ class TestVideoUtils:
         assert meta["height"] == 32
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# consistency_filter
-# ═══════════════════════════════════════════════════════════════════════════
-
 class TestConsistencyFilter:
-    """EMA smoothing and temporal window filter."""
 
     def test_ema_output_length(self):
         from app.processing.consistency_filter import exponential_moving_average
@@ -153,12 +125,7 @@ class TestConsistencyFilter:
         assert apply_consistency_filter([]) == []
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# deflicker
-# ═══════════════════════════════════════════════════════════════════════════
-
 class TestDeflicker:
-    """Luminance stabilisation, intensity normalisation, full deflicker."""
 
     def test_luminance_stabilise_output_length(self):
         from app.processing.deflicker import luminance_stabilise
@@ -195,15 +162,7 @@ class TestDeflicker:
         assert deflicker([]) == []
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# IntrinsicModelManager adapter
-# ═══════════════════════════════════════════════════════════════════════════
-
 class TestIntrinsicModelManager:
-    """
-    Tests for the IntrinsicModelManager adapter.
-    The underlying IntrinsicDecomposer is mocked by conftest.
-    """
 
     def test_infer_returns_correct_shape(self):
         from app.processing.intrinsic_model import IntrinsicModelManager
@@ -238,13 +197,11 @@ class TestIntrinsicModelManager:
         assert rec.max() <= 255
 
     def test_weights_path_ignored(self):
-        """Constructor should not raise when weights_path is None."""
         from app.processing.intrinsic_model import IntrinsicModelManager
         mgr = IntrinsicModelManager(weights_path=None, device="cpu")
         assert mgr is not None
 
     def test_lazy_initialisation(self):
-        """Decomposer should not be created until .infer() is called."""
         from app.processing.intrinsic_model import IntrinsicModelManager
         mgr = IntrinsicModelManager()
         assert mgr._decomposer is None
@@ -253,12 +210,7 @@ class TestIntrinsicModelManager:
         assert mgr._decomposer is not None
 
 
-# ═══════════════════════════════════════════════════════════════════════════
-# inference_service — progress logging path
-# ═══════════════════════════════════════════════════════════════════════════
-
 class TestInferenceService:
-    """run_intrinsic_decomposition with mocked decomposer."""
 
     def test_output_length_matches_input(self):
         from app.services.inference_service import run_intrinsic_decomposition

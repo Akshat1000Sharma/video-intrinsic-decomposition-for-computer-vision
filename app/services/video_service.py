@@ -1,11 +1,3 @@
-"""
-Video service — high-level orchestrator with stage-wise progress logging.
-
-upload_and_decompose  : decompose frames and reassemble
-process_full_pipeline : decompose → EMA filter → deflicker
-placeholder_pipeline  : dev only — grayscale, no model
-"""
-
 from __future__ import annotations
 
 import logging
@@ -26,7 +18,6 @@ logger = logging.getLogger(__name__)
 
 
 def _save_upload(upload_bytes: bytes, original_filename: str) -> Path:
-    """Persist raw upload bytes to the uploads temp directory."""
     suffix = Path(original_filename).suffix.lower() or ".mp4"
     dest = settings.uploads_dir / f"{uuid.uuid4().hex}{suffix}"
     dest.write_bytes(upload_bytes)
@@ -35,8 +26,7 @@ def _save_upload(upload_bytes: bytes, original_filename: str) -> Path:
 
 
 def _log_stage(stage: str, job_id: str) -> float:
-    """Log a stage boundary and return the current monotonic time."""
-    logger.info("── [%s] %s ──", job_id[:8], stage)
+    logger.info("-- [%s] %s --", job_id[:8], stage)
     return time.perf_counter()
 
 
@@ -46,13 +36,10 @@ def upload_and_decompose(
     brightness_adjustment: float = 1.0,
     output_format: str = "mp4",
 ) -> Path:
-    """
-    Extract frames → intrinsic decomposition → reassemble video.
-    """
     job_id = uuid.uuid4().hex
     t0 = time.perf_counter()
     logger.info(
-        "▶ upload_and_decompose | job=%s  file=%s  brightness=%.2f  fmt=%s",
+        "> upload_and_decompose | job=%s  file=%s  brightness=%.2f  fmt=%s",
         job_id, original_filename, brightness_adjustment, output_format,
     )
 
@@ -73,7 +60,7 @@ def upload_and_decompose(
         result = assemble_video(processed, meta["fps"], out_path, output_format)
 
         logger.info(
-            "✔ upload_and_decompose done | job=%s  output=%s  total=%.1fs",
+            "[OK] upload_and_decompose done | job=%s  output=%s  total=%.1fs",
             job_id, result.name, time.perf_counter() - t0,
         )
         return result
@@ -89,13 +76,10 @@ def process_full_pipeline(
     smoothing_window: int = 5,
     output_format: str = "mp4",
 ) -> Path:
-    """
-    Extract frames → intrinsic decomposition → EMA filter → deflicker → reassemble.
-    """
     job_id = uuid.uuid4().hex
     t0 = time.perf_counter()
     logger.info(
-        "▶ process_full_pipeline | job=%s  file=%s  filter=%.2f  "
+        "> process_full_pipeline | job=%s  file=%s  filter=%.2f  "
         "brightness=%.2f  window=%d  fmt=%s",
         job_id, original_filename, filter_strength,
         brightness_adjustment, smoothing_window, output_format,
@@ -127,7 +111,7 @@ def process_full_pipeline(
         result = assemble_video(frames, meta["fps"], out_path, output_format)
 
         logger.info(
-            "✔ process_full_pipeline done | job=%s  output=%s  total=%.1fs",
+            "[OK] process_full_pipeline done | job=%s  output=%s  total=%.1fs",
             job_id, result.name, time.perf_counter() - t0,
         )
         return result
@@ -141,12 +125,9 @@ def placeholder_pipeline(
     brightness_adjustment: float = 1.0,
     output_format: str = "mp4",
 ) -> Path:
-    """
-    Development-only: grayscale + brightness — no model weights required.
-    """
     job_id = uuid.uuid4().hex
     t0 = time.perf_counter()
-    logger.info("▶ placeholder_pipeline | job=%s", job_id)
+    logger.info("> placeholder_pipeline | job=%s", job_id)
 
     upload_path = _save_upload(upload_bytes, original_filename)
     try:
@@ -158,7 +139,7 @@ def placeholder_pipeline(
         out_path = settings.outputs_dir / f"{job_id}_placeholder"
         result = assemble_video(processed, meta["fps"], out_path, output_format)
         logger.info(
-            "✔ placeholder_pipeline done | job=%s  total=%.2fs",
+            "[OK] placeholder_pipeline done | job=%s  total=%.2fs",
             job_id, time.perf_counter() - t0,
         )
         return result
