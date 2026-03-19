@@ -1,19 +1,19 @@
 """
-FastAPI route definitions.
+FastAPI route definitions — inference-only, no authentication required.
 
 Endpoints
 ---------
 GET  /health            — liveness probe
 GET  /info              — API info
-POST /upload_video      — Week-2: decompose only
-POST /process_video     — Week-3+: full pipeline
-POST /placeholder_video — dev: placeholder processing (no model needed)
+POST /upload_video      — decompose frames and reassemble video
+POST /process_video     — full pipeline: decompose → EMA → deflicker
+POST /placeholder_video — dev: fast placeholder processing (no model needed)
 """
 
 from __future__ import annotations
 
 import logging
-from typing import Annotated, Literal, Optional
+from typing import Literal
 
 from fastapi import (
     APIRouter,
@@ -40,6 +40,7 @@ router = APIRouter()
 limiter = Limiter(key_func=get_remote_address)
 
 MAX_BYTES = settings.max_upload_size_mb * 1024 * 1024
+SUPPORTED_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
 
 
 # ---------------------------------------------------------------------------
@@ -62,9 +63,6 @@ async def _read_upload(file: UploadFile) -> bytes:
     return data
 
 
-SUPPORTED_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
-
-
 def _check_extension(filename: str) -> None:
     import pathlib
     ext = pathlib.Path(filename).suffix.lower()
@@ -76,7 +74,7 @@ def _check_extension(filename: str) -> None:
 
 
 # ---------------------------------------------------------------------------
-# Routes
+# Meta routes
 # ---------------------------------------------------------------------------
 
 @router.get("/health", tags=["Meta"])
@@ -94,6 +92,10 @@ async def info():
         "docs": "/docs",
     }
 
+
+# ---------------------------------------------------------------------------
+# Processing routes
+# ---------------------------------------------------------------------------
 
 @router.post(
     "/upload_video",
@@ -113,10 +115,12 @@ async def upload_video(
     ),
 ):
     """
-    **Upload a video** and run intrinsic decomposition (reflectance × shading reconstruction).
+    **Upload a video** and run intrinsic decomposition
+    (reflectance × shading reconstruction) using the compphoto/Intrinsic
+    pretrained pipeline.
 
-    - Extracts frames
-    - Runs the IntrinsicUNet model per-frame (CPU)
+    - Extracts frames from the uploaded video
+    - Runs the ordinal-shading decomposition pipeline per-frame (CPU)
     - Reassembles and returns the processed video
     """
     _check_extension(file.filename or "video.mp4")
@@ -134,7 +138,7 @@ async def upload_video(
     except ValueError as exc:
         logger.error("upload_video error: %s", exc)
         raise HTTPException(status_code=422, detail=str(exc))
-    except Exception as exc:
+    except Exception:
         logger.exception("Unexpected error in upload_video")
         raise HTTPException(status_code=500, detail="Internal processing error.")
 
@@ -163,17 +167,18 @@ async def process_video(
         default=1.0, ge=0.1, le=5.0, description="Brightness multiplier"
     ),
     smoothing_window: int = Form(
-        default=5, ge=1, le=31, description="Temporal averaging window size (odd number)"
+        default=5, ge=1, le=31,
+        description="Temporal averaging window size (odd number)",
     ),
     output_format: Literal["mp4", "avi"] = Form(
         default="mp4", description="Output container format"
     ),
 ):
     """
-    **Full pipeline**: intrinsic decomposition → temporal consistency filtering → deflickering.
+    **Full pipeline**: intrinsic decomposition → temporal consistency
+    filtering → deflickering.
 
-    Parameters:
-    - **filter_strength**: EMA alpha [0=none, 1=max smoothing]
+    - **filter_strength**: EMA alpha [0 = no smoothing, 1 = max smoothing]
     - **brightness_adjustment**: multiplier applied to output brightness
     - **smoothing_window**: number of frames in temporal averaging window
     - **output_format**: mp4 or avi
@@ -198,7 +203,7 @@ async def process_video(
     except ValueError as exc:
         logger.error("process_video error: %s", exc)
         raise HTTPException(status_code=422, detail=str(exc))
-    except Exception as exc:
+    except Exception:
         logger.exception("Unexpected error in process_video")
         raise HTTPException(status_code=500, detail="Internal processing error.")
 
@@ -223,7 +228,8 @@ async def placeholder_video(
 ):
     """
     **Development endpoint**: grayscale + brightness adjustment only.
-    Does not require model weights — useful for testing the full HTTP stack.
+    Does not require model weights — useful for testing the full HTTP stack
+    without waiting for real inference.
     """
     _check_extension(file.filename or "video.mp4")
     data = await _read_upload(file)
